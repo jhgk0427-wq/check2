@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>실물 확인</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#f2f4f6;color:#191f28;font:16px/1.45 -apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
+header{position:sticky;top:0;z-index:2;background:#fff;padding:16px 20px 12px;border-bottom:1px solid #e5e8eb}
+h1{margin:0;font-size:22px}h1 small{font-size:14px;font-weight:500;color:#6b7684;margin-left:6px}
+.sum{display:flex;align-items:baseline;gap:8px;margin:8px 0 8px}.sum b{font-size:28px;line-height:1}.sum span{color:#6b7684}
+.bar{height:8px;border-radius:4px;background:#e5e8eb;overflow:hidden}.bar i{display:block;height:100%;width:0;background:#3182f6;transition:width .2s}
+.tabs{display:flex;gap:8px;margin-top:12px}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;min-height:44px;padding:0 16px;background:#f2f4f6;color:#4e5968}
+.tabs button{flex:1}.tabs button.on{background:#191f28;color:#fff}
+main{padding:0 12px 120px}
+h2{font-size:15px;color:#4e5968;margin:20px 8px 8px}
+.list{background:#fff;border-radius:16px;overflow:hidden}
+.row{display:flex;width:100%;gap:14px;align-items:center;text-align:left;padding:13px 16px;border-radius:0;background:#fff;color:inherit;font-weight:400;border-bottom:1px solid #f2f4f6}
+.row:last-child{border:0}
+.box{flex:none;width:30px;height:30px;border-radius:9px;border:2px solid #b0b8c1;display:flex;align-items:center;justify-content:center}
+.box svg{width:18px;opacity:0}
+.row[aria-checked=true] .box{background:#3182f6;border-color:#3182f6}.row[aria-checked=true] .box svg{opacity:1}
+.row[aria-checked=true]{background:#f5f9ff}.row[aria-checked=true] .t{color:#8b95a1}
+.no{flex:none;min-width:62px;font-size:20px;font-weight:800}
+.t{min-width:0;overflow-wrap:anywhere;font-weight:600}.t small{display:block;font-size:13px;font-weight:400;color:#6b7684}
+footer{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e5e8eb;padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;gap:8px}
+#copy{flex:1;background:#3182f6;color:#fff}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:76px;padding:8px 4px;border-radius:14px;background:#fff;color:#191f28;border:2px solid #fff;overflow:hidden}
+.tile b{font-size:24px;line-height:1.15;overflow-wrap:anywhere}.tile b.s{font-size:17px}.tile small{font-size:12.5px;font-weight:500;color:#6b7684}
+.tile[aria-checked=true]{background:#3182f6;border-color:#3182f6;color:#fff}.tile[aria-checked=true] small{color:#dbeafe}
+.more{margin:12px 0 0;padding:12px 16px;border-radius:12px;background:#fff3bf;color:#7a4f01;font-weight:600}
+.empty{padding:60px 24px;text-align:center;color:#4e5968}
+</style></head><body>
+<header><h1>실물 확인<small id="when"></small></h1>
+<div class="sum"><b id="n">0</b><span id="of"></span></div><div class="bar"><i id="bar"></i></div>
+<div class="tabs"><button id="all" class="on">전체</button><button id="left">미확인</button></div></header>
+<main id="main"></main>
+<footer><button id="copy">결과 복사</button><button id="reset">체크 지우기</button></footer>
+<script>
+(function(){
+function $(i){return document.getElementById(i)}
+// 압축 풀기 (raw deflate)
+function inflate(b){var p=0,bit=0,o=[];
+ function g(n){var v=0;for(var i=0;i<n;i++){if(p>=b.length)throw 1;v|=((b[p]>>bit)&1)<<i;if(++bit==8){bit=0;p++}}return v}
+ function tree(l){var c=[],n=[],s=[],i,k=0;for(i=0;i<16;i++)c[i]=0;for(i=0;i<l.length;i++)c[l[i]]++;c[0]=0;for(i=1;i<16;i++)n[i]=n[i-1]?n[i-1]+c[i-1]:(i>1?n[i-1]+c[i-1]:0);
+  var of=[0,0];for(i=1;i<15;i++)of[i+1]=of[i]+c[i];for(i=0;i<l.length;i++)if(l[i])s[of[l[i]]++]=i;return{c:c,s:s}}
+ function sym(t){var code=0,first=0,idx=0;for(var i=1;i<16;i++){code|=g(1);var c=t.c[i];if(code-c<first)return t.s[idx+code-first];idx+=c;first=(first+c)<<1;code<<=1}throw 1}
+ var LB=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258],LE=[0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0],
+ DB=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577],DE=[0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13],end,ty,i,l,L,D;
+ do{end=g(1);ty=g(2);
+  if(ty==0){if(bit){bit=0;p++}var n=b[p]|b[p+1]<<8;p+=4;if(p+n>b.length)throw 1;while(n--)o.push(b[p++]);continue}
+  if(ty==1){l=[];for(i=0;i<288;i++)l.push(i<144?8:i<256?9:i<280?7:8);L=tree(l);l=[];for(i=0;i<30;i++)l.push(5);D=tree(l)}
+  else if(ty==2){var hl=g(5)+257,hd=g(5)+1,hc=g(4)+4,od=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];l=[];for(i=0;i<19;i++)l[i]=0;for(i=0;i<hc;i++)l[od[i]]=g(3);var C=tree(l);l=[];
+   while(l.length<hl+hd){var s=sym(C),r,v=0;if(s<16){l.push(s);continue}if(s==16){v=l[l.length-1];r=3+g(2)}else r=s==17?3+g(3):11+g(7);while(r--)l.push(v)}
+   L=tree(l.slice(0,hl));D=tree(l.slice(hl))}else throw 1;
+  for(;;){var x=sym(L);if(x<256)o.push(x);else if(x==256)break;else{x-=257;var len=LB[x]+g(LE[x]),y=sym(D),d=DB[y]+g(DE[y]);while(len--)o.push(o[o.length-d])}}
+ }while(!end);return o}
+function utf8(a){var s='';for(var i=0;i<a.length;i++)s+='%'+('0'+a[i].toString(16)).slice(-2);return decodeURIComponent(s)}
+var KIND=['물품','카드','차키','등기','RF카드','장기','습득물'];
+var h=location.hash.slice(1),items=[],head='',only=false,ck={};
+// v3: 41글자 묶음 → 바이트 → 글자, 열별로 모아 둔 목록을 다시 줄로
+function code(s){var A='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ$+-/:',o=[],i,k,v;for(i=0;i<s.length;i+=3){var p=s.substr(i,3);v=0;for(k=p.length-1;k>=0;k--){var x=A.indexOf(p.charAt(k));if(x<0)throw 1;v=v*41+x}if(p.length==3)o.push(v>>8);if(p.length<2)throw 1;o.push(v&255)}return o}
+function text(a){var s='',i=0;while(i<a.length){var c=a[i++];if(c<128)s+=String.fromCharCode(c);else if(c==255){s+=String.fromCharCode(a[i]<<8|a[i+1]);i+=2}else s+=String.fromCharCode(0xAC00+((c&127)<<8|a[i++]))}return s}
+if(h.slice(0,2)=='v3')try{var L=text(inflate(code(decodeURIComponent(h.slice(2))))).split('\n'),C=function(i){return(L[i]||'').split('\t')},no=C(2),it=C(3),pl=C(4),dt=C(5),to=C(6);
+ head=L[0];items=L[1].split('').map(function(k,i){return{k:k,no:no[i],it:it[i],pl:pl[i]||'',dt:dt[i]||'',to:to[i]||''}})}catch(e){items=[]}
+else try{var bin=atob(h.replace(/^v2\./,'').replace(/-/g,'+').replace(/_/g,'/')),by=[];for(var i=0;i<bin.length;i++)by.push(bin.charCodeAt(i));
+ var ls=utf8(inflate(by)).split('\n');head=ls.shift();items=ls.map(function(l){var f=l.split('\t');return{k:f[0],no:f[1],it:f[2],pl:f[3],dt:f[4],to:f[5]||''}})}catch(e){items=[]}
+// 여러 장으로 나뉜 QR은 찍은 것끼리 한 목록으로 합침 (같은 시각에 만든 것만)
+var part=/^(.*) \((\d+)\/(\d+)\)$/.exec(head),key='chk:'+h,got=1,need=1;
+items.forEach(function(x,i){x.id=i});
+if(part&&items.length){need=+part[3];head=part[1];key='chk:'+head+'/'+need;items.forEach(function(x){x.id=part[2]+'-'+x.id});
+ try{var pk='part:'+head+'/'+need,all=JSON.parse(localStorage.getItem(pk)||'{}');all[part[2]]=items;localStorage.setItem(pk,JSON.stringify(all));
+  var ps=Object.keys(all).sort(function(a,b){return a-b});got=ps.length;items=[];ps.forEach(function(p){items=items.concat(all[p])})}catch(e){}}
+// 지난 목록은 최근 6개만 남기고 지움
+try{var now=Date.now(),ix=JSON.parse(localStorage.getItem('sets')||'{}');ix[key]=now;var ks=Object.keys(ix).sort(function(a,b){return ix[b]-ix[a]});
+ ks.slice(6).forEach(function(k){delete ix[k];localStorage.removeItem(k);localStorage.removeItem(k.replace('chk:','part:'))});localStorage.setItem('sets',JSON.stringify(ix))}catch(e){}
+try{ck=JSON.parse(localStorage.getItem(key)||'{}')}catch(e){}
+function save(){try{localStorage.setItem(key,JSON.stringify(ck))}catch(e){}}
+function el(t,c,s){var e=document.createElement(t);if(c)e.className=c;if(s!=null)e.textContent=s;return e}
+function count(){return items.filter(function(x){return ck[x.id]}).length}
+function sum(){var n=count();$('n').textContent=n;$('of').textContent='/ '+items.length+'건 확인';$('bar').style.width=(items.length?n/items.length*100:0)+'%';$('left').textContent='미확인 '+(items.length-n)}
+function draw(){var m=$('main');m.textContent='';if(got<need)m.appendChild(el('p','more','QR '+need+'장 중 '+got+'장을 읽었습니다. PC에서 [다음]을 눌러 나머지도 찍으면 여기에 합쳐집니다.'));$('all').className=only?'':'on';$('left').className=only?'on':'';
+ if(!items.length){m.appendChild(el('p','empty','목록을 읽지 못했습니다. PC 화면의 QR을 다시 찍어 주세요.'));return}
+ KIND.forEach(function(k,ki){var reg=k=='등기',box=el('div',reg?'grid':'list'),n=0,t=0;
+  items.forEach(function(x){var i=x.id;if(+x.k!==ki)return;t++;if(only&&ck[i])return;n++;
+   var b=el('button',reg?'tile':'row');b.setAttribute('role','checkbox');b.setAttribute('aria-checked',!!ck[i]);
+   if(reg){b.appendChild(el('b',x.no.length>4?'s':'',x.no));b.appendChild(el('small','',[x.it.replace('등기','').trim(),x.to==x.no?'':x.to,x.dt].filter(Boolean).join(' · ')))}else{
+   var c=el('span','box');c.innerHTML='<svg viewBox="0 0 18 18" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5l4 4 8-9"/></svg>';
+   var d=el('span','t',x.it||'-');d.appendChild(el('small','',[x.pl,x.dt].filter(Boolean).join(' · ')));
+   b.appendChild(c);b.appendChild(el('span','no',x.no));b.appendChild(d)}
+   b.onclick=function(){if(ck[i])delete ck[i];else ck[i]=1;save();b.setAttribute('aria-checked',!!ck[i]);sum()};box.appendChild(b)});
+  if(n){m.appendChild(el('h2','',k+' '+t+'건'));m.appendChild(box)}});
+ if(!m.querySelector('h2'))m.appendChild(el('p','empty','모두 확인했습니다.'))}
+$('all').onclick=function(){only=false;draw()};$('left').onclick=function(){only=true;draw()};
+function flash(b,s){var o=b.getAttribute('data-o')||b.textContent;b.setAttribute('data-o',o);b.textContent=s;clearTimeout(b.t);b.t=setTimeout(function(){b.textContent=o;b.sure=0},2500)}
+$('copy').onclick=function(){var l=items.filter(function(x){return!ck[x.id]}),s='[실물 확인] '+head+' 기준\n확인 '+count()+' / '+items.length+'건\n'+(got<need?'※ QR '+need+'장 중 '+got+'장만 찍음\n':'')+(l.length?'미확인 '+l.length+'건\n'+l.map(function(x){return'- ['+(KIND[x.k]||'')+'] '+x.no+' '+x.it+(x.pl?' ('+x.pl+')':'')}).join('\n'):'모두 있음');
+ var a=el('textarea');a.value=s;a.style.cssText='position:fixed;top:0;opacity:0;font-size:16px';a.readOnly=true;document.body.appendChild(a);a.select();a.setSelectionRange(0,s.length);var ok=false;try{ok=document.execCommand('copy')}catch(e){}a.remove();
+ if(!ok&&navigator.clipboard){navigator.clipboard.writeText(s).then(function(){flash($('copy'),'복사했습니다')},function(){flash($('copy'),'복사하지 못했습니다')})}else flash($('copy'),ok?'복사했습니다. 카톡에 붙여넣으세요':'복사하지 못했습니다')};
+$('reset').onclick=function(){if(!this.sure){flash(this,'한 번 더 누르세요');this.sure=1;return}ck={};save();sum();draw();flash(this,'지웠습니다')};
+$('when').textContent=head?head+' 기준':'';sum();draw();
+window.onhashchange=function(){location.reload()};
+// 웹에 올려 쓸 때: 한 번 연 폰은 그 뒤 연결이 없어도 열리게 저장
+if(location.protocol=='https:'||location.hostname=='localhost'){try{navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}}
+})();
+</script></body></html>
